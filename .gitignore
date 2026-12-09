@@ -1,0 +1,14 @@
+node_modules
+dist
+dev-dist
+*.local
+*.tsbuildinfo
+Thumbs.db
+.claude/settings.local.json
+
+# persoenliche Daten und Server-Konfiguration nie veroeffentlichen
+import/*.csv
+import/*.xlsx
+public/sync-config.php
+sync-config.php
+sync-data/
