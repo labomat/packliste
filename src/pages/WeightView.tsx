@@ -17,7 +17,7 @@ export function WeightView({ data }: { data: TripData }) {
   const contRows = [
     ...containers.filter((c) => !c.fromItem || w.byContainerTotal.get(c.id)).map((c) => ({ key: c.id, name: c.name, kind: c.kind, cap: c.capacityL, value: w.byContainerTotal.get(c.id) ?? 0,
       parent: w.nest.parentOf.get(c.id), depth: w.nest.ancestors(c.id).length })),
-    ...(w.byContainer.get('') ? [{ key: '', name: 'Ohne Zuordnung', kind: 'other' as const, cap: undefined, value: w.byContainer.get('')!, parent: undefined, depth: 0 }] : []),
+    ...(w.byContainer.get('') ? [{ key: '', name: 'Nicht zugeordnet', kind: 'other' as const, cap: undefined, value: w.byContainer.get('')!, parent: undefined, depth: 0 }] : []),
   ];
   const contMax = Math.max(...contRows.map((r) => r.value), 1);
 

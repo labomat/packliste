@@ -44,7 +44,7 @@ export function PrintSheet({ data, groupBy, layout, onDone }: { data: TripData; 
       entries: parts.filter((e) => e.containerId === c.id),
     }));
     const loose = parts.filter((e) => !e.containerId || !containersById.has(e.containerId));
-    if (loose.length) groups.push({ key: '', title: 'Ohne Zuordnung', entries: loose });
+    if (loose.length) groups.push({ key: '', title: 'Nicht zugeordnet', entries: loose });
   } else {
     groups = cats.map((c) => ({ key: c.id, title: c.name, entries: ordered.filter((e) => itemsById.get(e.itemId)!.categoryIds[0] === c.id) }));
     const none = ordered.filter((e) => { const c = itemsById.get(e.itemId)!.categoryIds[0]; return !c || !catMap.has(c); });

@@ -35,7 +35,7 @@ export function CalcView({ data }: { data: TripData }) {
           <label className="field"><span>Reserve</span><NumInput value={food.reservePct} min={0} onChange={(v) => setFood({ reservePct: v ?? 0 })} suffix="%" /></label>
           <label className="field"><span>Getragen in</span>
             <select value={food.containerId ?? ''} onChange={(e) => setFood({ containerId: e.target.value || undefined })}>
-              <option value="">– ohne Zuordnung –</option>
+              <option value="">– nicht zugeordnet –</option>
               {packs.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
             </select>
           </label>
@@ -77,7 +77,7 @@ export function CalcView({ data }: { data: TripData }) {
           <label className="field"><span>Reserve</span><NumInput value={water.reserveL} min={0} onChange={(v) => setWater({ reserveL: v ?? 0 })} suffix="l" /></label>
           <label className="field"><span>Getragen in</span>
             <select value={water.containerId ?? ''} onChange={(e) => setWater({ containerId: e.target.value || undefined })}>
-              <option value="">– ohne Zuordnung –</option>
+              <option value="">– nicht zugeordnet –</option>
               {packs.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
             </select>
           </label>

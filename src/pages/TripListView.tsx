@@ -186,7 +186,7 @@ export function TripListView({ data, compact, compactSort, where, picker, setPic
         entries: rows.filter((r) => r.partCid === c.id),
       }));
       const loose = rows.filter((r) => !r.partCid || !containersById.has(r.partCid));
-      if (loose.length || containers.length === 0) gs.push({ key: '', title: 'Ohne Zuordnung', entries: loose });
+      if (loose.length || containers.length === 0) gs.push({ key: '', title: 'Nicht zugeordnet', entries: loose });
       return gs;
     }
     const rows: Row[] = ordered.map((e) => ({ ...e, partQty: e.qty, partCid: e.containerId, split: splitWorn(e, wornId) > 0, rowKey: e.itemId }));
@@ -272,7 +272,7 @@ export function TripListView({ data, compact, compactSort, where, picker, setPic
 
   return (
     <section className={(compact ? 'compact' : '') + (collapsed ? ' collapsed' : '') || undefined} ref={listRef}>
-      {itemDrag && <div className='drag-ghost' style={{ left: itemDrag.x, top: itemDrag.y }}>{itemDrag.name}<span className='muted small'>{itemDrag.over === undefined ? '' : ' → ' + (itemDrag.over ? containersById.get(itemDrag.over)?.name : 'Ohne Zuordnung')}</span></div>}
+      {itemDrag && <div className='drag-ghost' style={{ left: itemDrag.x, top: itemDrag.y }}>{itemDrag.name}<span className='muted small'>{itemDrag.over === undefined ? '' : ' → ' + (itemDrag.over ? containersById.get(itemDrag.over)?.name : 'nicht zugeordnet')}</span></div>}
       {!compact && <>
       <div className="toolbar">
         <SearchInput placeholder="In Liste suchen…" value={search} onChange={setSearch} className="grow list-search" />
@@ -417,8 +417,11 @@ export function TripListView({ data, compact, compactSort, where, picker, setPic
                           {e.qty > 1 && <button onClick={() => updateEntry(trip.id, e, { qty: e.qty - 1 })}>Anzahl verringern ({e.qty - 1}×)</button>}
                           <button onClick={() => updateEntry(trip.id, e, { qty: e.qty + 1 })}>Anzahl erhöhen ({e.qty + 1}×)</button>
                           {containers.length > 2 && containers.filter((c) => c.id !== e.containerId && canNestInto(e.itemId, c.id, nest)).map((c) => (
-                            <button key={c.id} onClick={() => updateEntry(trip.id, e, { containerId: c.id })}>{c.fromItem === e.itemId ? `In sich selbst – Gewicht zählt zu „${c.name}“` : `Nach „${c.name}“ verschieben`}</button>
+                            <button key={c.id} onClick={() => updateEntry(trip.id, e, { containerId: c.id })}>{c.fromItem === e.itemId ? `In sich selbst – Gewicht zählt zu „${c.name}“` : `Zu „${c.name}“ verschieben`}</button>
                           ))}
+                          {e.containerId && containersById.has(e.containerId) && (
+                            <button onClick={() => updateEntry(trip.id, e, { containerId: undefined, wornQty: undefined })}>Aus „{containersById.get(e.containerId)!.name}“ entfernen</button>
+                          )}
                           {e.qty > 1 && (() => {
                             // Aufteilen: n Stück am Körper, Rest im Rucksack/Container
                             const cur = splitWorn(e, wornId);
@@ -486,19 +489,19 @@ export function TripListView({ data, compact, compactSort, where, picker, setPic
           <div className="bulk-row">
           <label className="bulk-move" title="Ausgewählte verschieben">
             <Icon name="move_item" />
-            <select value="" disabled={!selected.length} aria-label="Ausgewählte verschieben nach"
+            <select value="" disabled={!selected.length} aria-label="Ausgewählte zu … verschieben"
               onChange={async (ev) => {
                 const v = ev.target.value;
                 if (!v) return;
                 const target = v === '-' ? undefined : v;
                 const ok = selected.filter((e) => canNestInto(e.itemId, target, nest));
                 if (ok.length < selected.length) alert(`${selected.length - ok.length} Container bleiben, wo sie sind – das Ziel steckt in ihnen.`);
-                if (ok.length) await moveEntries(trip.id, ok, target, v === wornId);
+                if (ok.length) await moveEntries(trip.id, ok, target, v === wornId || v === '-');
                 setSel(new Set());
               }}>
-              <option value="">Verschieben nach…</option>
+              <option value="">Zu … verschieben</option>
               {containers.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-              <option value="-">Ohne Zuordnung</option>
+              <option value="-">Aus Container entfernen (nicht zugeordnet)</option>
             </select>
           </label>
           <button type="button" className="btn small danger-text" disabled={!selected.length} onClick={async () => {
@@ -650,7 +653,7 @@ function ContainerManager({ data, onClose }: { data: TripData; onClose: () => vo
                 </select>
                 <NumInput value={c.capacityL} onChange={(v) => saveContainer({ ...c, capacityL: v })} suffix="l" min={0} />
                 <span className="muted small nowrap">{fmtWeight(weights.byContainerTotal.get(c.id) ?? 0)}</span>
-                <button className="icon-btn" aria-label="löschen" onClick={() => confirm(`Container „${c.name}" löschen? Gegenstände bleiben in der Liste (ohne Zuordnung).`) && deleteContainer(c.id)}><Icon name="delete" /></button>
+                <button className="icon-btn" aria-label="löschen" onClick={() => confirm(`Container „${c.name}" löschen? Gegenstände bleiben in der Liste (nicht zugeordnet).`) && deleteContainer(c.id)}><Icon name="delete" /></button>
               </>
             ) : (
               <>

@@ -40,7 +40,7 @@ function TransferDialog({ data, changes, linked, onClose }: { data: TripData; ch
   const [sel, setSel] = useState<ID[]>(linked.map((t) => t.id));
   const [busy, setBusy] = useState(false);
   const name = (id: ID) => data.itemsById.get(id)?.name ?? 'Unbekannter Gegenstand';
-  const cont = (k?: string) => !k ? 'ohne Zuordnung' : k === 'worn' ? 'am Körper' : k.startsWith('n:') ? k.slice(2) : name(k.slice(5));
+  const cont = (k?: string) => !k ? 'nicht zugeordnet' : k === 'worn' ? 'am Körper' : k.startsWith('n:') ? k.slice(2) : name(k.slice(5));
   const run = async () => {
     setBusy(true);
     for (const id of sel) await applyTemplateChanges(id, changes);

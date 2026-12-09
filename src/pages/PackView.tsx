@@ -43,7 +43,7 @@ export function PackView({ data, sort }: { data: TripData; sort: CompactSort }) 
         };
       });
       const loose = rows.filter((r) => !r.containerId || !containersById.has(r.containerId));
-      if (loose.length) gs.push({ key: '', title: 'Ohne Zuordnung', entries: loose });
+      if (loose.length) gs.push({ key: '', title: 'Nicht zugeordnet', entries: loose });
     } else {
       gs = cats.map((c) => ({
         key: c.id, title: c.name, color: c.color, icon: c.icon,

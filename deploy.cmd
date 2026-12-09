@@ -42,3 +42,17 @@ git add -A
 git commit -q -m "Release v%VER%"
 git tag "v%VER%"
 echo === v%VER% ist auf dem NAS ===
+
+rem Nur von main aus pushen (archiv-historie enthaelt die alte, private Historie) und nur den neuen Tag - nie --tags
+for /f "usebackq delims=" %%b in (`git branch --show-current`) do set "BRANCH=%%b"
+if /i not "%BRANCH%"=="main" (
+  echo Branch "%BRANCH%" ist nicht main - kein Push zu GitHub.
+  exit /b 0
+)
+echo === Pushe v%VER% zu GitHub ===
+git push -q origin main "refs/tags/v%VER%"
+if errorlevel 1 (
+  echo Push zu GitHub fehlgeschlagen - spaeter von Hand: git push origin main v%VER%
+  exit /b 0
+)
+echo === v%VER% ist auf GitHub ===
