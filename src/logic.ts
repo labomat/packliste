@@ -234,8 +234,8 @@ export const isWeightIgnored = (it?: Item) => !!it && (!!it.othersCarry || (!!it
 export const countedWeight = (it?: Item) => (it && !isWeightIgnored(it) ? it.weight : 0);
 /** Gewicht pro Stück für Container-/Gruppenanzeigen: wie countedWeight, aber Container mit „Gewicht nicht berücksichtigen“ zeigen ihr Gewicht trotzdem */
 export const shownWeight = (it?: Item) => (it && !it.othersCarry ? it.weight : 0);
-/** Eintrag mit der Bemerkung „optional“ */
-export const isOptional = (e: { notes?: string }) => (e.notes ?? '').trim().toLowerCase() === 'optional';
+/** Eintrag, dessen Bemerkung mit „optional“ beginnt (auch „optional, nur bei Regen“) */
+export const isOptional = (e: { notes?: string }) => /^optional(?![a-zäöüß])/i.test((e.notes ?? '').trim());
 
 export interface WeightSummary {
   base: number;

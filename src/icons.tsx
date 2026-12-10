@@ -76,6 +76,8 @@ export const NOTE_PRESETS = [
 const norm = (text?: string) => (text ?? '').trim().toLowerCase().replace(/[\s-]+/g, '');
 const preset = (text?: string) => {
   const t = norm(text);
+  // „optional“ darf weiter ausgeführt werden („optional, nur bei Regen“) und bleibt dann trotzdem optional
+  if (/^optional(?![a-zäöüß])/i.test((text ?? '').trim())) return NOTE_PRESETS.find((p) => p.key === 'optional');
   return NOTE_PRESETS.find((p) => norm(p.text) === t);
 };
 /** Eintrag mit der Bemerkung „Lastminute“ – erscheint beim Packen zusätzlich oben */
