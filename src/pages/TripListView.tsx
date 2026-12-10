@@ -56,8 +56,8 @@ export function TripListView({ data, compact, compactSort, where, picker, setPic
     return n;
   });
 
-  // Kompakt: keine Suche/Filter, immer nach (erster) Kategorie gegliedert
-  const effGroup = compact ? 'category' : groupBy;
+  // Kompakt: keine Suche/Filter, Gruppierung wie in der normalen Ansicht
+  const effGroup = groupBy;
   const wornId = wornContainerId(containers);
   // Container-Reihenfolge per Griff an der Gruppe – gilt nur für diesen Trip
   const contSort = useDragSort(containers.map((c) => c.id), (ids) => updateTrip(trip.id, { containerOrder: ids }));
