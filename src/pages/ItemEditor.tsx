@@ -24,6 +24,7 @@ export function ItemEditor({ item, onClose, onSaved }: { item?: Item; onClose: (
   const [luggage, setLuggage] = useState(item?.luggage);
   const [othersCarry, setOthersCarry] = useState(!!item?.othersCarry);
   const [asContainer, setAsContainer] = useState(!!item?.asContainer);
+  const [ignoreWeight, setIgnoreWeight] = useState(!!item?.ignoreWeight);
   // Foto: neues erst beim Speichern ablegen
   const [newPhoto, setNewPhoto] = useState<{ full: Blob; thumb: Blob } | null>(null);
   const [photoRemoved, setPhotoRemoved] = useState(false);
@@ -39,6 +40,7 @@ export function ItemEditor({ item, onClose, onSaved }: { item?: Item; onClose: (
       id: item?.id, name: name.trim(), brand: brand.trim() || undefined, weight, volume, price,
       url: url.trim() || undefined, notes: notes.trim() || undefined, categoryIds, kind,
       archived: archived || undefined, photo, luggage, othersCarry: othersCarry || undefined, asContainer: asContainer || undefined,
+      ignoreWeight: (asContainer && ignoreWeight) || undefined,
     });
     if (item?.photo && item.photo !== photo) gcLocalPhotos().catch(() => {});
     onSaved?.(id);
@@ -165,6 +167,12 @@ export function ItemEditor({ item, onClose, onSaved }: { item?: Item; onClose: (
           <input type="checkbox" checked={asContainer} onChange={(e) => setAsContainer(e.target.checked)} />
           Als Container nutzen (z. B. Rucksack, Packsack) – steht in jeder Liste, in der er ist, als Container bereit; Volumen = Fassungsvermögen
         </label>
+        {asContainer && (
+          <label className="toggle span2">
+            <input type="checkbox" checked={ignoreWeight} onChange={(e) => setIgnoreWeight(e.target.checked)} />
+            Gewicht nicht berücksichtigen – Eigengewicht und Gewicht aller Gegenstände darin zählen in keiner Gesamtsumme mit
+          </label>
+        )}
         <label className="toggle span2">
           <input type="checkbox" checked={othersCarry} onChange={(e) => setOthersCarry(e.target.checked)} />
           Trägt jemand anderes – zählt nicht zum Gewicht

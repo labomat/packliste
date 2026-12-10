@@ -183,7 +183,7 @@ export function itemContainers(entries: { itemId: ID }[], itemsById: Map<ID, Ite
     .map((e) => itemsById.get(e.itemId))
     .filter((it): it is Item => !!it?.asContainer)
     .sort((a, b) => a.name.localeCompare(b.name, 'de'))
-    .map((it, i) => ({ id: itemContainerId(it.id), tripId, name: it.name, kind: 'pack' as const, order: i - 1000, capacityL: it.volume, fromItem: it.id }));
+    .map((it, i) => ({ id: itemContainerId(it.id), tripId, name: it.name, kind: 'pack' as const, order: i - 1000, capacityL: it.volume, ignoreWeight: it.ignoreWeight || undefined, fromItem: it.id }));
 }
 
 /** erster Container „Am Körper“ */
@@ -228,8 +228,12 @@ export function waterCalc(w: WaterPlan) {
 
 // ---------- Gewichte ----------
 
-/** Gewicht pro Stück, das in Summen zählt – 0, wenn jemand anderes den Gegenstand trägt */
-export const countedWeight = (it?: Item) => (it && !it.othersCarry ? it.weight : 0);
+/** Gegenstand zählt nicht zum Gewicht: jemand anderes trägt ihn, oder Container mit „Gewicht nicht berücksichtigen“ */
+export const isWeightIgnored = (it?: Item) => !!it && (!!it.othersCarry || (!!it.asContainer && !!it.ignoreWeight));
+/** Gewicht pro Stück, das in Summen zählt – 0, wenn es nicht mitzählt */
+export const countedWeight = (it?: Item) => (it && !isWeightIgnored(it) ? it.weight : 0);
+/** Gewicht pro Stück für Container-/Gruppenanzeigen: wie countedWeight, aber Container mit „Gewicht nicht berücksichtigen“ zeigen ihr Gewicht trotzdem */
+export const shownWeight = (it?: Item) => (it && !it.othersCarry ? it.weight : 0);
 /** Eintrag mit der Bemerkung „optional“ */
 export const isOptional = (e: { notes?: string }) => (e.notes ?? '').trim().toLowerCase() === 'optional';
 
@@ -293,6 +297,12 @@ export function canNestInto(itemId: ID, target: ID | undefined, nest: Nesting): 
   return !nest.ancestors(target).includes(own);
 }
 
+/** Zählt der Inhalt dieses Containers nicht mit? Gilt auch, wenn ein übergeordneter Container so markiert ist. */
+export function containerWeightIgnored(cid: ID | undefined, containersById: Map<ID, Container>, nest: Nesting): boolean {
+  if (!cid) return false;
+  return !!containersById.get(cid)?.ignoreWeight || nest.ancestors(cid).some((a) => containersById.get(a)?.ignoreWeight);
+}
+
 export function computeWeights(
   entries: Entry[],
   itemsById: Map<ID, Item>,
@@ -314,27 +324,32 @@ export function computeWeights(
     s.count += e.qty;
     // aufgeteilte Einträge: getragene Stücke zählen „am Körper“, der Rest im Container
     for (const p of entryParts(e, wornId)) {
-      const w = countedWeight(item) * p.qty;
+      // w: zählt in den Summen; shown: Anzeige je Container (ignorierte Container zeigen ihr Gewicht trotzdem)
+      const w = containerWeightIgnored(p.containerId, containersById, s.nest) ? 0 : countedWeight(item) * p.qty;
       const c = p.containerId ? containersById.get(p.containerId) : undefined;
       if (c?.kind === 'worn') s.worn += w;
       else if (item.kind === 'consumable') s.consumable += w;
       else s.base += w;
-      addTo(s.byContainer, c ? c.id : '', w);
+      addTo(s.byContainer, c ? c.id : '', shownWeight(item) * p.qty);
       if (item.categoryIds.length === 0) addTo(s.byCategory, '', w);
       for (const cid of item.categoryIds) addTo(s.byCategory, cid, w);
     }
   }
   if (trip?.food?.enabled) {
-    s.food = foodCalc(trip.food).startG;
-    addTo(s.byContainer, trip.food.containerId && containersById.has(trip.food.containerId) ? trip.food.containerId : '', s.food);
+    const fc = trip.food.containerId && containersById.has(trip.food.containerId) ? trip.food.containerId : '';
+    const food = foodCalc(trip.food).startG;
+    s.food = containerWeightIgnored(fc, containersById, s.nest) ? 0 : food;
+    addTo(s.byContainer, fc, food);
   }
   if (trip?.water?.enabled) {
-    s.water = waterCalc(trip.water).grams;
-    addTo(s.byContainer, trip.water.containerId && containersById.has(trip.water.containerId) ? trip.water.containerId : '', s.water);
+    const wc = trip.water.containerId && containersById.has(trip.water.containerId) ? trip.water.containerId : '';
+    const water = waterCalc(trip.water).grams;
+    s.water = containerWeightIgnored(wc, containersById, s.nest) ? 0 : water;
+    addTo(s.byContainer, wc, water);
   }
   s.total = s.base + s.worn + s.consumable + s.food + s.water;
   s.carried = s.total - s.worn;
-  // Gewicht jedes Containers auch allen übergeordneten zurechnen (Gesamtgewicht bleibt unverändert)
+  // Gewicht jedes Containers auch allen übergeordneten zurechnen (Anzeige; Gesamtgewicht bleibt unverändert)
   for (const [cid, w] of s.byContainer) {
     addTo(s.byContainerTotal, cid, w);
     if (cid) for (const a of s.nest.ancestors(cid)) addTo(s.byContainerTotal, a, w);

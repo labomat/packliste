@@ -1,9 +1,9 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useMemo, useState } from 'react';
 import { applyTemplate, copyTrip, createTrip, reorderTemplates } from '../actions';
-import { db, type ID, type Trip } from '../db';
+import { db, type ID, type Trip, type TripItem } from '../db';
 import { Empty, Modal, useDragSort } from '../components/ui';
-import { countedWeight, fmtDateRange, fmtWeight, sortTemplates } from '../logic';
+import { containerNesting, containerWeightIgnored, countedWeight, itemContainers, fmtDateRange, fmtWeight, sortTemplates } from '../logic';
 import { go, href } from '../router';
 import { Icon } from '../icons';
 
@@ -14,15 +14,23 @@ export function TripsPage() {
     await db.tripItems.each((t) => { if (!t.removed) m.set(t.tripId, (m.get(t.tripId) ?? 0) + 1); });
     return m;
   }, []);
-  // Gewicht je Vorlage (Vorlagen erben nichts – die eigenen Einträge genügen); „trägt jemand anderes“ zählt nicht
+  // Gewicht je Vorlage (Vorlagen erben nichts – die eigenen Einträge genügen);
+  // „trägt jemand anderes“ und Container mit „Gewicht ignorieren“ zählen nicht
   const tplWeights = useLiveQuery(async () => {
     const tplIds = new Set((await db.trips.toArray()).filter((t) => t.isTemplate).map((t) => t.id));
     const items = new Map((await db.items.toArray()).map((i) => [i.id, i]));
-    const m = new Map<ID, number>();
+    const stored = await db.containers.filter((c) => tplIds.has(c.tripId)).toArray();
+    const entriesOf = new Map<ID, TripItem[]>();
     await db.tripItems.each((r) => {
       if (r.removed || !tplIds.has(r.tripId)) return;
-      m.set(r.tripId, (m.get(r.tripId) ?? 0) + countedWeight(items.get(r.itemId)) * r.qty);
+      entriesOf.set(r.tripId, [...(entriesOf.get(r.tripId) ?? []), r]);
     });
+    const m = new Map<ID, number>();
+    for (const [tid, rows] of entriesOf) {
+      const containersById = new Map([...itemContainers(rows, items, tid), ...stored.filter((c) => c.tripId === tid)].map((c) => [c.id, c]));
+      const nest = containerNesting(rows, containersById);
+      m.set(tid, rows.reduce((s, r) => s + (containerWeightIgnored(r.containerId, containersById, nest) ? 0 : countedWeight(items.get(r.itemId)) * r.qty), 0));
+    }
     return m;
   }, []);
   const [dialog, setDialog] = useState<null | { parentId?: ID; templateId?: ID; asTemplate?: boolean }>(null);

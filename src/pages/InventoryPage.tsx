@@ -4,7 +4,7 @@ import { createCategory, deleteCategory, moveCategory, reorderCategories } from 
 import { db, type Item, type Trip } from '../db';
 import { LuggageBadge, OthersBadge, RowCats, useCatsColumn, CatFilter, Empty, IconGrid, SearchInput, Modal, SortIcons, type SortOption, type SortState } from '../components/ui';
 import { Icon } from '../icons';
-import { countedWeight, fmtWeight, matchesFilter, PALETTE, resolveEntries, sortItems, tripChain, type SortKey } from '../logic';
+import { countedWeight, isWeightIgnored, fmtWeight, matchesFilter, PALETTE, resolveEntries, sortItems, tripChain, type SortKey } from '../logic';
 import { ItemEditor } from './ItemEditor';
 import { PhotoThumb } from '../components/Photo';
 import { usePhotosEnabled } from '../photos';
@@ -96,7 +96,7 @@ export function InventoryPage() {
   const total = list.reduce((s, i) => s + countedWeight(i), 0);
 
   const renderRow = (i: Item) => (
-    <li key={i.id} className={'row clickable' + (i.archived ? ' archived' : '') + (i.asContainer ? ' is-container' : '')} title={i.asContainer ? 'Als Container nutzbar' : undefined} onClick={() => setEditing(i)}>
+    <li key={i.id} className={'row clickable' + (i.archived ? ' archived' : '') + (i.asContainer ? ' is-container' + (i.ignoreWeight ? ' weight-ignored' : '') : '')} title={i.asContainer ? 'Als Container nutzbar' : undefined} onClick={() => setEditing(i)}>
       {!compact && hasPhotos && (i.photo ? <PhotoThumb id={i.photo} className="row-photo" /> : <span className="row-photo" aria-hidden="true" />)}
       <div className="row-main">
         <div className="row-title row-title-inline">
@@ -108,7 +108,7 @@ export function InventoryPage() {
         {i.brand && <div className="row-sub"><span className="muted small">{i.brand}</span></div>}
       </div>
       <div className="row-controls">
-        <div className={'row-weight' + (i.othersCarry ? ' not-counted' : '')}>{fmtWeight(i.weight)}</div>
+        <div className={'row-weight' + (isWeightIgnored(i) ? ' not-counted' : '')}>{fmtWeight(i.weight)}</div>
         {!compact && <div className="row-cats"><RowCats ids={i.categoryIds} catMap={catMap} /></div>}
         {(() => {
           const lists = usage?.get(i.id) ?? [];

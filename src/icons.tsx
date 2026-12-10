@@ -15,6 +15,8 @@ const CUSTOM: Record<string, string> = {
   // Hose: Bund, zwei Beine, Schritt
   trousers: own('M6.5 3h11v3l1.3 15h-4.9L12 11l-1.9 10H5.2L6.5 6zM6.5 6h11M12 6v3'),
   // Jacke: V-Kragen, lange Ärmel, Reißverschluss
+  // durchgestrichenes Gewicht (Material „weight“ plus Schrägstrich) – „Gewicht nicht berücksichtigen“
+  weight_off: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960"><path fill="currentColor" d="M217-180h526l-63-440H280l-63 440Zm263-500q25.5 0 42.75-17.25T540-740q0-25.5-17.25-42.75T480-800q-25.5 0-42.75 17.25T420-740q0 25.5 17.25 42.75T480-680Zm104 0h96q23.11 0 40.05 14.5Q737-651 740-628l62 440q4 27-13.62 47.5Q770.75-120 743-120H217q-27.75 0-45.37-20.5Q154-161 158-188l62-440q3-23 19.95-37.5Q256.89-680 280-680h96q-8-14-12-28.57-4-14.56-4-31.43 0-50 35-85t85-35q50 0 85 35t35 85q0 17-4 31.5T584-680ZM217-180h526-526Z"/><path d="M130-850 830-90" fill="none" stroke="currentColor" stroke-width="70" stroke-linecap="round"/></svg>',
   jacket: own('M9 3 4.7 4.9a1.5 1.5 0 0 0-.9 1.3L2.6 18h2.8l1.5-7.5V21h10.2V10.5l1.5 7.5h2.8L20.2 6.2a1.5 1.5 0 0 0-.9-1.3L15 3l-3 3.2zM12 6.2V21'),
 };
 

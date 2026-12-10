@@ -36,6 +36,8 @@ export interface Item {
   othersCarry?: boolean;
   /** dient als Container (z. B. Rucksack) – steht in jedem Trip, in dessen Liste er ist, als Container bereit */
   asContainer?: boolean;
+  /** nur mit asContainer: Eigengewicht und Inhalt des Containers zählen bei Gewichtssummen nicht mit */
+  ignoreWeight?: boolean;
   createdAt: number;
   updatedAt: number;
 }
@@ -105,6 +107,8 @@ export interface Container {
   kind: ContainerKind;
   order: number;
   capacityL?: number;
+  /** Gewicht aller Gegenstände darin (auch in verschachtelten Containern) zählt bei Gewichtssummen nicht mit */
+  ignoreWeight?: boolean;
   /** nur berechnet, nie gespeichert: Container, der aus einem Gegenstand mit „als Container nutzen“ entsteht */
   fromItem?: ID;
 }

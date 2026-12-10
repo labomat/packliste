@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { createPortal } from 'react-dom';
-import { CONTAINER_KIND_LABEL, countedWeight, entryParts, fmtDateRange, fmtWeight, sortItems, tripDays, wornContainerId, type Entry } from '../logic';
+import { CONTAINER_KIND_LABEL, shownWeight, entryParts, fmtDateRange, fmtWeight, sortItems, tripDays, wornContainerId, type Entry } from '../logic';
 import type { Item } from '../db';
 import type { TripData } from '../useTripData';
 
@@ -55,7 +55,7 @@ export function PrintSheet({ data, groupBy, layout, onDone }: { data: TripData; 
   /** Gruppengewicht inkl. verschachtelter Container (bei Gruppierung nach Container) */
   const groupWeight = (g: Group) => g.entries.reduce((s, e) => s + weightOf(e), 0)
     + (g.key && containersById.has(g.key) ? (weights.byContainerTotal.get(g.key) ?? 0) - (weights.byContainer.get(g.key) ?? 0) : 0);
-  const weightOf = (e: Entry) => (data.entryCounts(e) ? countedWeight(itemsById.get(e.itemId)) * e.qty : 0);
+  const weightOf = (e: Entry) => (data.entryShown(e) ? shownWeight(itemsById.get(e.itemId)) * e.qty : 0);
   const days = tripDays(trip);
   const meta = [
     fmtDateRange(trip.startDate, trip.endDate),

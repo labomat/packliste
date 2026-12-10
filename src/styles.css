@@ -779,6 +779,15 @@ span.row-photo { display: inline-block; }
 .stat-opt input { margin: 0 4px 0 0; width: 13px; height: 13px; vertical-align: -2px; }
 
 .cont-list .drag-handle { margin: -8px 0 -8px -6px; }
+/* alles in einer Zeile: Name flexibel, Art und Liter schmal */
+.cont-list > li > input:not([type='checkbox']) { min-width: 0; }
+.cont-list > li > select { width: 120px; flex: none; font-size: 0.85rem; padding: 6px 4px; }
+.cont-list .num-input { width: 52px; gap: 4px; font-size: 0.85rem; }
+.cont-list .num-input input { padding: 6px 4px; min-width: 0; }
+.ignore-weight { color: var(--muted); opacity: 0.55; }
+.ignore-weight.on { color: var(--accent); opacity: 1; }
+/* Container, deren Gewicht nicht zählt: grauer statt grüner Balken */
+.row.is-container.weight-ignored { box-shadow: inset 5px 0 0 color-mix(in srgb, var(--muted) 55%, var(--surface)); }
 .cont-list.sorting, .cont-list.sorting * { cursor: grabbing !important; user-select: none; }
 .cont-list > li.dragging { opacity: 0.5; outline: 2px dashed var(--accent); outline-offset: -2px; border-radius: 8px; }
 .group.dragging { opacity: 0.5; outline: 2px dashed var(--accent); outline-offset: 4px; border-radius: 8px; }

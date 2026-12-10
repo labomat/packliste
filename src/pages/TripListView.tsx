@@ -3,7 +3,7 @@ import { addItemsToTrip, adoptEntry, deleteContainer, updateTrip, moveEntries, r
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db, type Container, type ContainerKind, type ID, type Trip } from '../db';
 import { useDragSort, LuggageBadge, OthersBadge, RowCats, useCatsColumn, CatFilter, Empty, Menu, Modal, NumInput, SearchInput, type SortOption, type SortState } from '../components/ui';
-import { CONTAINER_KIND_LABEL, canNestInto, countedWeight, entryParts, fmtWeight, matchesFilter, sortItems, splitWorn, wornContainerId, type Entry, type SortKey } from '../logic';
+import { CONTAINER_KIND_LABEL, canNestInto, containerWeightIgnored, shownWeight, isWeightIgnored, entryParts, fmtWeight, matchesFilter, sortItems, splitWorn, wornContainerId, type Entry, type SortKey } from '../logic';
 import type { TripData } from '../useTripData';
 import { usePersistentState } from '../usePersistentState';
 import { ItemEditor } from './ItemEditor';
@@ -237,7 +237,7 @@ export function TripListView({ data, compact, compactSort, where, picker, setPic
     const kids = containers.filter((c) => nest.parentOf.get(c.id) === cid && (data.weights.byContainerTotal.get(c.id) ?? 0) > 0);
     return { extra, kids, parent: nest.parentOf.get(cid), cyclic: nest.cyclic.has(cid) };
   };
-  const weightOf = (e: Row) => (data.entryCounts(e) ? countedWeight(itemsById.get(e.itemId)) * e.partQty : 0);
+  const weightOf = (e: Row) => (data.entryShown(e) ? shownWeight(itemsById.get(e.itemId)) * e.partQty : 0);
   // aus Etappen gesammelte Einträge lassen sich hier nicht bearbeiten → nicht auswählbar
   const visibleIds = groups.flatMap((g) => g.entries.filter((e) => !e.rolled).map((e) => e.itemId));
   const selected = resolved.entries.filter((e) => sel.has(e.itemId) && !e.rolled);
@@ -349,7 +349,7 @@ export function TripListView({ data, compact, compactSort, where, picker, setPic
                 {g.entries.map((e) => {
                   const it = itemsById.get(e.itemId)!;
                   return (
-                    <li key={e.rowKey} className={'row' + (e.inherited || e.rolled ? ' inherited' : '') + (selecting && !e.rolled ? ' selectable' : '') + (sel.has(e.itemId) ? ' selected' : '') + (it.asContainer ? ' is-container' : '')}
+                    <li key={e.rowKey} className={'row' + (e.inherited || e.rolled ? ' inherited' : '') + (selecting && !e.rolled ? ' selectable' : '') + (sel.has(e.itemId) ? ' selected' : '') + (it.asContainer ? ' is-container' + (it.ignoreWeight ? ' weight-ignored' : '') : '')}
                       onClick={selecting && !e.rolled ? () => toggleSel([e.itemId], !sel.has(e.itemId)) : undefined}
                       onPointerDown={effGroup === 'container' && !selecting && !e.rolled ? (ev) => startItemDrag(ev, e, (e.partQty > 1 ? e.partQty + '× ' : '') + it.name) : undefined}>
                       {selecting && (e.rolled ? <span className="sel-box" aria-hidden="true" style={{ width: 20 }} /> : <input type="checkbox" className="sel-box" checked={sel.has(e.itemId)} aria-label={`${it.name} auswählen`}
@@ -381,7 +381,7 @@ export function TripListView({ data, compact, compactSort, where, picker, setPic
                         )}
                       </div>
                       <div className="row-controls">
-                        <span className={'row-weight' + (it.othersCarry || !data.entryCounts(e) ? ' not-counted' : '')} title={it.othersCarry ? 'trägt jemand anderes – zählt nicht mit' : !data.entryCounts(e) ? 'optional – zählt gerade nicht mit' : undefined}>{fmtWeight(it.weight * e.partQty)}</span>
+                        <span className={'row-weight' + (isWeightIgnored(it) || !data.entryCounts(e, e.partCid) ? ' not-counted' : '')} title={it.othersCarry ? 'trägt jemand anderes – zählt nicht mit' : isWeightIgnored(it) || containerWeightIgnored(e.partCid, data.containersById, data.weights.nest) ? 'Gewicht nicht berücksichtigt – zählt nicht mit' : !data.entryCounts(e, e.partCid) ? 'optional – zählt gerade nicht mit' : undefined}>{fmtWeight(it.weight * e.partQty)}</span>
                         {!compact && <div className="row-cats"><RowCats ids={it.categoryIds} catMap={catMap} /></div>}
                         {!selecting && e.rolled && <div className="where-row" aria-hidden="true" style={{ visibility: 'hidden' }}><span className="where-btn" /><span className="where-btn" /></div>}
                         {!selecting && e.rolled && (
@@ -601,7 +601,7 @@ function ItemPicker({ data, initialContainer, onClose }: { data: TripData; initi
         {list.map((i) => {
           const inList = present.has(i.id);
           return (
-            <li key={i.id} className={'row clickable' + (inList ? ' disabled' : '') + (selected.has(i.id) ? ' selected' : '') + (i.asContainer ? ' is-container' : '')}
+            <li key={i.id} className={'row clickable' + (inList ? ' disabled' : '') + (selected.has(i.id) ? ' selected' : '') + (i.asContainer ? ' is-container' + (i.ignoreWeight ? ' weight-ignored' : '') : '')}
               onClick={() => !inList && toggle(i.id)}>
               <input type="checkbox" checked={inList || selected.has(i.id)} disabled={inList} readOnly tabIndex={-1} />
               <div className="row-main">
@@ -615,6 +615,16 @@ function ItemPicker({ data, initialContainer, onClose }: { data: TripData; initi
       </ul>
       {creating && <ItemEditor onClose={() => setCreating(false)} onSaved={(id) => setSelected((s) => new Set(s).add(id))} />}
     </Modal>
+  );
+}
+
+/** Schalter „Gewicht nicht berücksichtigen“ (durchgestrichenes Gewicht) */
+function IgnoreWeightBtn({ active, onToggle }: { active: boolean; onToggle: () => void }) {
+  const title = active ? 'Gewicht (inkl. Inhalt) wird nicht berücksichtigt – klicken zum Aufheben' : 'Gewicht nicht berücksichtigen (Container und Inhalt zählen nicht zum Gesamtgewicht)';
+  return (
+    <button type="button" className={'icon-btn ignore-weight' + (active ? ' on' : '')} aria-pressed={active} aria-label="Gewicht nicht berücksichtigen" title={title} onClick={onToggle}>
+      <Icon name="weight_off" />
+    </button>
   );
 }
 
@@ -644,6 +654,7 @@ function ContainerManager({ data, onClose }: { data: TripData; onClose: () => vo
                 <span className="grow">{c.name} <span className="badge" title="Gegenstand aus dem Inventar – Name und Volumen dort ändern">Gegenstand</span></span>
                 <span className="muted small nowrap">{c.capacityL ? c.capacityL + ' l' : ''}</span>
                 <span className="muted small nowrap">{fmtWeight(weights.byContainerTotal.get(c.id) ?? 0)}</span>
+                <IgnoreWeightBtn active={!!c.ignoreWeight} onToggle={() => db.items.update(c.fromItem!, { ignoreWeight: c.ignoreWeight ? undefined : true, updatedAt: Date.now() })} />
               </>
             ) : own(c) ? (
               <>
@@ -653,6 +664,7 @@ function ContainerManager({ data, onClose }: { data: TripData; onClose: () => vo
                 </select>
                 <NumInput value={c.capacityL} onChange={(v) => saveContainer({ ...c, capacityL: v })} suffix="l" min={0} />
                 <span className="muted small nowrap">{fmtWeight(weights.byContainerTotal.get(c.id) ?? 0)}</span>
+                <IgnoreWeightBtn active={!!c.ignoreWeight} onToggle={() => saveContainer({ ...c, ignoreWeight: c.ignoreWeight ? undefined : true })} />
                 <button className="icon-btn" aria-label="löschen" onClick={() => confirm(`Container „${c.name}" löschen? Gegenstände bleiben in der Liste (nicht zugeordnet).`) && deleteContainer(c.id)}><Icon name="delete" /></button>
               </>
             ) : (
@@ -660,6 +672,7 @@ function ContainerManager({ data, onClose }: { data: TripData; onClose: () => vo
                 <span className="grow">{c.name} <span className="badge">geerbt</span></span>
                 <span className="muted small">{CONTAINER_KIND_LABEL[c.kind]}</span>
                 <span className="muted small nowrap">{fmtWeight(weights.byContainerTotal.get(c.id) ?? 0)}</span>
+                {c.ignoreWeight && <span className="icon-btn ignore-weight on" title="Gewicht wird nicht berücksichtigt (in der übergeordneten Reise festgelegt)"><Icon name="weight_off" /></span>}
               </>
             )}
           </li>

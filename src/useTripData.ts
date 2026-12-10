@@ -1,7 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useMemo } from 'react';
 import { db, type ID } from './db';
-import { isOptional, computeWeights, itemContainers, descendantsOf, sortTemplates, itemChainIds, resolveEntries, rollupEntries, tripChain } from './logic';
+import { isOptional, containerWeightIgnored, computeWeights, itemContainers, descendantsOf, sortTemplates, itemChainIds, resolveEntries, rollupEntries, tripChain } from './logic';
 
 /** Lädt alles, was die Trip-Ansichten brauchen, live aus der Datenbank */
 export function useTripData(tripId: ID, inclOptional = true) {
@@ -62,8 +62,11 @@ export function useTripData(tripId: ID, inclOptional = true) {
     const packed = new Set(raw.packStates.map((p) => p.itemId));
     const weights = computeWeights(resolved.entries, itemsById, containersById, trip, inclOptional);
     /** zählt der Eintrag beim Gewicht mit? (optionale nur, wenn „inkl. optionale“ an ist) */
-    const entryCounts = (e: { notes?: string }) => inclOptional || !isOptional(e);
-    return { ...raw, trip, inheritedPlans, resolved, rolledCount, itemsById, catMap, containers, containersById, packed, weights, inclOptional, entryCounts };
+    const entryCounts = (e: { notes?: string; containerId?: ID }, cid: ID | undefined = e.containerId) =>
+      (inclOptional || !isOptional(e)) && !containerWeightIgnored(cid, containersById, weights.nest);
+    /** Anzeige in Container-/Gruppensummen: nur „optional“ blendet aus, ignorierte Container zeigen ihr Gewicht weiter */
+    const entryShown = (e: { notes?: string }) => inclOptional || !isOptional(e);
+    return { ...raw, trip, inheritedPlans, resolved, rolledCount, itemsById, catMap, containers, containersById, packed, weights, inclOptional, entryCounts, entryShown };
   }, [raw, tripId, inclOptional]);
 }
 

@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import { resetPacked, setPacked } from '../actions';
 import { Empty, LuggageBadge, OthersBadge } from '../components/ui';
 import { Icon, isLastMinute, noteClass, noteIcon } from '../icons';
-import { CONTAINER_KIND_LABEL, countedWeight, entryParts, fmtWeight, wornContainerId, type Entry } from '../logic';
+import { CONTAINER_KIND_LABEL, shownWeight, isWeightIgnored, entryParts, fmtWeight, wornContainerId, type Entry } from '../logic';
 import type { TripData } from '../useTripData';
 import { usePersistentState } from '../usePersistentState';
 import type { CompactSort } from './TripListView';
@@ -81,7 +81,7 @@ export function PackView({ data, sort }: { data: TripData; sort: CompactSort }) 
         const gDone = g.entries.filter((e) => packed.has(e.itemId)).length;
         const visible = hideDone ? g.entries.filter((e) => !packed.has(e.itemId)) : g.entries;
         if (!visible.length && hideDone) return null;
-        const sum = g.entries.reduce((s, e) => s + (data.entryCounts(e) ? countedWeight(itemsById.get(e.itemId)) * e.partQty : 0), 0) + (g.extra && g.extra > 0 ? g.extra : 0);
+        const sum = g.entries.reduce((s, e) => s + (data.entryShown(e) ? shownWeight(itemsById.get(e.itemId)) * e.partQty : 0), 0) + (g.extra && g.extra > 0 ? g.extra : 0);
         return (
           <div key={g.key} className={'group' + (g.lastMinute ? ' last-minute' : '')}>
             <header className="group-head">
@@ -99,7 +99,7 @@ export function PackView({ data, sort }: { data: TripData; sort: CompactSort }) 
                 // in der Last-Minute-Liste steht dabei, wohin der Gegenstand gehört
                 const home = g.lastMinute ? (e.containerId && containersById.get(e.containerId)?.name) : undefined;
                 return (
-                  <li key={e.itemId + '|' + (e.containerId ?? '')} className={'row pack-row' + (isDone ? ' done' : '') + (it.asContainer ? ' is-container' : '')}>
+                  <li key={e.itemId + '|' + (e.containerId ?? '')} className={'row pack-row' + (isDone ? ' done' : '') + (it.asContainer ? ' is-container' + (it.ignoreWeight ? ' weight-ignored' : '') : '')}>
                     <label className="pack-label">
                       <input type="checkbox" checked={isDone} onChange={(ev) => setPacked(trip.id, e.itemId, ev.target.checked)} />
                       <span className="row-main">
@@ -113,7 +113,7 @@ export function PackView({ data, sort }: { data: TripData; sort: CompactSort }) 
                           {e.notes && !g.lastMinute && <span className={'entry-note ' + noteClass(e.notes)}><Icon name={noteIcon(e.notes)} /><span>{e.notes}</span></span>}
                         </span>
                       </span>
-                      <span className={'row-weight' + (it.othersCarry || !data.entryCounts(e) ? ' not-counted' : '')}>{fmtWeight(it.weight * e.partQty)}</span>
+                      <span className={'row-weight' + (isWeightIgnored(it) || !data.entryCounts(e) ? ' not-counted' : '')}>{fmtWeight(it.weight * e.partQty)}</span>
                     </label>
                   </li>
                 );
